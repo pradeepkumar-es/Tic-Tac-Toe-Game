@@ -12,9 +12,10 @@ function Square({ value, onSquareClick }) {
     </button>
   );
 }
-export default function Board() {
-  const [squares, setSquares] = useState(Array(9).fill(null));
-  const [isXNext, setIsXNext] = useState(true);
+// export default function Board() { //lifted state up to Game from board
+function Board({ isXNext, squares, onPlay }) {
+  // const [squares, setSquares] = useState(Array(9).fill(null));
+  // const [isXNext, setIsXNext] = useState(true);
 
   function handleClick(i) {
     if (squares[i] || calculateWinner(squares)) {
@@ -28,8 +29,9 @@ export default function Board() {
     } else {
       nextSquares[i] = "X";
     }
-    setSquares(nextSquares); //let react to know that state has changed so that component get re-rendered to display updated value
-    setIsXNext(!isXNext); //flip the turn
+    // setSquares(nextSquares); //let react to know that state has changed so that component get re-rendered to display updated value
+    // setIsXNext(!isXNext); //flip the turn
+    onPlay(nextSquares);
   }
 
   //display the winner if returned any charcter otherwise show who's nest turn in the game
@@ -92,4 +94,55 @@ function calculateWinner(squares) {
     }
   }
   return null;
+}
+export default function Game() {
+  // const [isXNext, setIsXNext] = useState(true);
+  const [history, setHistory] = useState([Array(9).fill(null)]); //storing of all boards
+  const [currentMove, setCurrentMove] = useState(0);
+  const currentSqaures = history[currentMove]; //latest board
+  let isXNext = currentMove % 2 === 0; ////if move is even, set the turn for X
+
+  function handlePlay(nextSquares) {
+    let nextHistory = [...history.slice(0, currentMove + 1), nextSquares]; //keep the history upto current move only and then add next
+    setHistory(nextHistory); //setting board on next move
+    setCurrentMove(nextHistory.length - 1);
+    // setIsXNext(!isXNext);
+  }
+
+  function jumpTo(nextMove) {
+    setCurrentMove(nextMove);
+    // setIsXNext(nextMove % 2 == 0); //if move is even, set the turn for X
+  }
+
+  let moves = history.map((squares, move) => {
+    let description;
+    if (move > 0) {
+      description = "Go to move #" + move;
+    } else {
+      description = "Go to start";
+    }
+    return (
+      <li key={move}>
+        {/* here it is safe to use move key as index of array because because in middle we are not re-ordering , delete, insert the li elements */}
+        <button onClick={() => jumpTo(move)}>{description}</button>
+      </li>
+    );
+  });
+  return (
+    <>
+      <div className="game">
+        <div className="game-board">
+          <Board
+            isXNext={isXNext}
+            squares={currentSqaures}
+            onPlay={handlePlay}
+          />
+        </div>
+      </div>
+      <div className="game-info">
+        {/* react automatically render each element of array of elements internally */}
+        <ol>{moves}</ol>
+      </div>
+    </>
+  );
 }
